@@ -220,7 +220,8 @@ def clean_nihong(source):
     return data
 
 # 现代战争客人上报：位置、姿态（yaw / pitch / roll）、炮塔转角 ty / 炮管俯仰 tp、车型 vk、速度 sp、出击次数 life、事件编号 ea、标志位 fl、阵亡 dd
-XIANDAI_MISSIONS = ('a1', 'a2', 'a3', 't1', 't2', 't3', 's1', 's2', 's3', 'j1')
+# 2026-11-29 加玩家对战 pa/pt/ps/pj（真人分蓝红两队对打，座位单双数分队，房主算全部）
+XIANDAI_MISSIONS = ('a1', 'a2', 'a3', 't1', 't2', 't3', 's1', 's2', 's3', 'j1', 'pa', 'pt', 'ps', 'pj')
 XIANDAI_NUM = ('px', 'py', 'pz', 'yaw', 'pitch', 'roll', 'ty', 'tp', 'vk', 'sp', 'life', 'ea', 'fl', 'dd', 'seq')
 
 # 中途岛海战：章节白名单（随游戏 chapters/index.js 的章节和模式），客人上报的数字字段
