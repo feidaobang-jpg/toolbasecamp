@@ -58,6 +58,8 @@ GAMES = {
     # 客人每帧报自己开的飞机（位置、四元数、机型 k、开火位 fl）或自己操的舰（舰号 si、航向、航速、深度），见 clean_zhongtudao；
     # 投弹 / 投雷 / 齐射 / 潜艇鱼雷攒成一批走 command
     'zhongtudao': {'title': '中途岛海战', 'protocol': 'zhongtudao-v1', 'maxPlayers': 4, 'path': 'zhongtudao-haizhan'},
+    # 教室摸鱼王：最多 8 人非对称对抗（房主当老师、其余真人混在 20 名 AI 学生中，空位 AI 补齐）；房主算快照，客人用 command 上报小动作与道具
+    'jiaoshi': {'title': '教室摸鱼王', 'protocol': 'jiaoshi-v1', 'maxPlayers': 8, 'path': 'jiaoshi-moyuwang'},
 }
 BAOPO_MAPS = ('dust2', 'dust', 'aztec', 'inferno', 'train', 'civic')   # 2026-11-22 市政大楼（三层大楼）
 # 生化多一张专用防守图（围城哨站），不进爆破
