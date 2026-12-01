@@ -37,9 +37,9 @@ GAMES = {
     # 枪火搜打撤：最多 8 人进同一张图搜刮撤离；房主算电脑兵、伤害和战利品箱，客人报走位开火（字段同战地再加血量 / 枪 / 撤离），
     # 拿箱子、丢东西、送队友走 command；背包和仓库各存各的本机
     'soudache': {'title': '枪火搜打撤', 'protocol': 'soudache-v1', 'maxPlayers': 8, 'path': 'qianghuo-soudache'},
-    # 方块大陆：最多 4 人，用房主的存档世界；房主算怪物、时间、流水和作物，客人自己走位、挖放方块先本机生效再用 command 报，
+    # 方块大陆：最多 8 人（2026-12-01 从 4 人扩到 8 人，客户端档位 2～8），用房主的存档世界；房主算怪物、时间、流水和作物，客人自己走位、挖放方块先本机生效再用 command 报，
     # 客人每帧报位置朝向、收到的改动编号 ack 和事件编号 ea（见 clean_fangkuai）；config 只带世界模式
-    'fangkuai': {'title': '方块大陆', 'protocol': 'fangkuai-v1', 'maxPlayers': 4, 'path': 'fangkuai-dalu'},
+    'fangkuai': {'title': '方块大陆', 'protocol': 'fangkuai-v1', 'maxPlayers': 8, 'path': 'fangkuai-dalu'},
     # 塑料兵大战：最多 4 人合作打同一章；房主算黄军、战友、玩具和伤害，客人自己走位，开枪 / 手雷 / 火箭按 command 批量报给房主结算；
     # config 只带章节 id（ch），客人章节不同会切到这一章再进房
     'suliaobing': {'title': '塑料兵大战', 'protocol': 'suliaobing-v1', 'maxPlayers': 4, 'path': 'suliaobing-dazhan'},
