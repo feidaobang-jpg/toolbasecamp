@@ -60,6 +60,8 @@ GAMES = {
     'zhongtudao': {'title': '中途岛海战', 'protocol': 'zhongtudao-v1', 'maxPlayers': 4, 'path': 'zhongtudao-haizhan'},
     # 教室摸鱼王：最多 8 人非对称对抗（房主当老师、其余真人混在 20 名 AI 学生中，空位 AI 补齐）；房主算快照，客人用 command 上报小动作与道具
     'jiaoshi': {'title': '教室摸鱼王', 'protocol': 'jiaoshi-v1', 'maxPlayers': 8, 'path': 'jiaoshi-moyuwang'},
+    # 军团会战·三国：最多 4 人合作打同一场会战（房主权威：房主跑完整战斗模拟并发部队快照，客人用 command 上报点地/点敌/冲锋/阵型/武将技，见 clean 之外的 command 直通）
+    'juntuan': {'title': '军团会战·三国', 'protocol': 'juntuan-v1', 'maxPlayers': 4, 'path': 'quanmian-zhanzheng-sanguo'},
 }
 BAOPO_MAPS = ('dust2', 'dust', 'aztec', 'inferno', 'train', 'civic')   # 2026-11-22 市政大楼（三层大楼）
 # 生化多一张专用防守图（围城哨站），不进爆破
@@ -128,6 +130,8 @@ def game_config(game, raw):
         return {'demo': False, 'coop': True}
     if game == 'fangkuai':
         return {'mode': raw.get('mode') if raw.get('mode') in ('creative', 'survival', 'farm') else 'survival', 'demo': False, 'coop': True}
+    if game == 'juntuan':
+        return {'scen': bounded(raw.get('scen'), 0, 2, 0), 'scale': raw.get('scale') if raw.get('scale') in (500, 1000) else 1000, 'demo': False, 'coop': True}
     if game == 'starship':
         # 虫潮对战：1 对 1 到 4 对 4，房间人数上限 = 两队座位数，空座位由房主那台电脑补电脑；客户端按 mode 开局。
         # mode 'zerg'：虫族联机对抗，房主当母虫、客人当人类指挥官（客人走位放 input 的 look / aim，刷兵建塔走 command）
