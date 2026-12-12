@@ -131,7 +131,7 @@ def game_config(game, raw):
     if game == 'fangkuai':
         return {'mode': raw.get('mode') if raw.get('mode') in ('creative', 'survival', 'farm') else 'survival', 'demo': False, 'coop': True}
     if game == 'juntuan':
-        return {'scen': bounded(raw.get('scen'), 0, 2, 0), 'scale': raw.get('scale') if raw.get('scale') in (500, 1000) else 1000, 'demo': False, 'coop': True}
+        return {'scen': bounded(raw.get('scen'), 0, 2, 0), 'scale': raw.get('scale') if raw.get('scale') in (500, 1000, 3000, 5000) else 1000, 'demo': False, 'coop': True}
     if game == 'starship':
         # 虫潮对战：1 对 1 到 4 对 4，房间人数上限 = 两队座位数，空座位由房主那台电脑补电脑；客户端按 mode 开局。
         # mode 'zerg'：虫族联机对抗，房主当母虫、客人当人类指挥官（客人走位放 input 的 look / aim，刷兵建塔走 command）
