@@ -1,5 +1,5 @@
 /** Auto-parsed from awesome-gpt-6-astra README.zh-CN (external play links). */
-/** generated_at: 2026-11-16T08:57:56Z */
+/** generated_at: 2026-12-13T15:28:38Z */
 (function (global) {
   var groups = [
     { titleKey: 'games.groups.astraAction', items: [
@@ -123,6 +123,7 @@
       { title: "Stillwater · Aquarium", url: "https://fish.kennyatx.com/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/stillwater-aquarium/gameplay.jpg", external: true },
     ] },
     { titleKey: 'games.groups.astraRpg', items: [
+      { title: "星夜漫步 / Starry Night Stroll", url: "https://painting.deepmatrix.cn/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/starry-night-stroll/gameplay.jpg", external: true },
       { title: "The Fourth Knock", url: "https://nikhilsatishdesai.github.io/the-fourth-knock/play/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/the-fourth-knock/gameplay.jpg", external: true },
       { title: "Saber / Descent", url: "https://vheissu.github.io/saber-battle/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/saber-descent/gameplay.jpg", external: true },
       { title: "The Sunshard", url: "https://mindblown.ai/games/the-sunshard", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/the-sunshard/gameplay.png", external: true },
@@ -202,8 +203,8 @@
   global.astraGamesCatalog = {
     source: 'https://github.com/MartinDelophy/awesome-gpt-6-astra',
     gallery: 'https://astragames.aigccreative.com/',
-    generatedAt: "2026-11-16T08:57:56Z",
-    count: 184,
+    generatedAt: "2026-12-13T15:28:38Z",
+    count: 185,
     groups: groups
   };
 })(typeof window !== 'undefined' ? window : globalThis);
