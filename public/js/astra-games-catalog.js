@@ -1,5 +1,5 @@
 /** Auto-parsed from awesome-gpt-6-astra README.zh-CN (external play links). */
-/** generated_at: 2026-12-13T15:28:38Z */
+/** generated_at: 2026-12-15T21:10:00Z */
 (function (global) {
   var groups = [
     { titleKey: 'games.groups.astraAction', items: [
@@ -67,6 +67,7 @@
       { title: "Neural Sight", url: "https://monstercameron.github.io/Neural-Sight/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/neural-sight/gameplay.jpg", external: true },
       { title: "Knightmare — Medusa’s Temple", url: "https://knightmare-medusa-3d.robin-hwang.chatgpt.site/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/knightmare-medusa/gameplay.jpg", external: true },
       { title: "准点下班，别被发现 / Clock Out Unseen", url: "https://www.bilibili.com/toy/clockout-unseen/index.html", thumb: "https://raw.githubusercontent.com/Ryan-fm/clockout-unseen/main/docs/gameplay.jpg", external: true },
+      { title: "币圈大亨：孙割传奇", url: "https://sunge.win/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/sunge/gameplay.jpg", external: true },
     ] },
     { titleKey: 'games.groups.astraPuzzle', items: [
       { title: "Astra 2048", url: "https://jianfan.app/2048/gpt/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/astra-2048-eddy/gameplay.jpg", external: true },
@@ -203,8 +204,8 @@
   global.astraGamesCatalog = {
     source: 'https://github.com/MartinDelophy/awesome-gpt-6-astra',
     gallery: 'https://astragames.aigccreative.com/',
-    generatedAt: "2026-12-13T15:28:38Z",
-    count: 185,
+    generatedAt: "2026-12-15T21:10:00Z",
+    count: 186,
     groups: groups
   };
 })(typeof window !== 'undefined' ? window : globalThis);
