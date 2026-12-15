@@ -62,6 +62,7 @@ GAMES = {
     'jiaoshi': {'title': '教室摸鱼王', 'protocol': 'jiaoshi-v1', 'maxPlayers': 8, 'path': 'jiaoshi-moyuwang'},
     # 军团会战·三国：最多 4 人合作打同一场会战（房主权威：房主跑完整战斗模拟并发部队快照，客人用 command 上报点地/点敌/冲锋/阵型/武将技，见 clean 之外的 command 直通）
     'juntuan': {'title': '军团会战·三国', 'protocol': 'juntuan-v1', 'maxPlayers': 4, 'path': 'quanmian-zhanzheng-sanguo'},
+    'dixin': {'title': '地心拓荒', 'protocol': 'dixin-v1', 'maxPlayers': 4, 'path': 'dixin-tuohuang'},
 }
 BAOPO_MAPS = ('dust2', 'dust', 'aztec', 'inferno', 'train', 'civic')   # 2026-11-22 市政大楼（三层大楼）
 # 生化多一张专用防守图（围城哨站），不进爆破
