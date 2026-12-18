@@ -63,6 +63,9 @@ GAMES = {
     # 军团会战·三国：最多 4 人合作打同一场会战（房主权威：房主跑完整战斗模拟并发部队快照，客人用 command 上报点地/点敌/冲锋/阵型/武将技，见 clean 之外的 command 直通）
     'juntuan': {'title': '军团会战·三国', 'protocol': 'juntuan-v1', 'maxPlayers': 4, 'path': 'quanmian-zhanzheng-sanguo'},
     'dixin': {'title': '地心拓荒', 'protocol': 'dixin-v1', 'maxPlayers': 4, 'path': 'dixin-tuohuang'},
+    # 孤岛浮城：最多 4 人共建同一座浮城；房主权威发快照，客人报真实坐标（x/y/z/yaw）与动作编号 m/a/f、昵称 n、收到的结构版本 ack（见 clean_gudao），
+    # 建房/拆房/升级/捞漂流物走 command；config 只带模式 mode（survival / creative）
+    'gudao': {'title': '孤岛浮城', 'protocol': 'gudao-v1', 'maxPlayers': 4, 'path': 'gudao-fucheng'},
 }
 BAOPO_MAPS = ('dust2', 'dust', 'aztec', 'inferno', 'train', 'civic')   # 2026-11-22 市政大楼（三层大楼）
 # 生化多一张专用防守图（围城哨站），不进爆破
@@ -133,6 +136,8 @@ def game_config(game, raw):
         return {'mode': raw.get('mode') if raw.get('mode') in ('creative', 'survival', 'farm') else 'survival', 'demo': False, 'coop': True}
     if game == 'juntuan':
         return {'scen': bounded(raw.get('scen'), 0, 2, 0), 'scale': raw.get('scale') if raw.get('scale') in (500, 1000, 3000, 5000) else 1000, 'demo': False, 'coop': True}
+    if game == 'gudao':
+        return {'mode': raw.get('mode') if raw.get('mode') in ('creative', 'survival') else 'survival', 'demo': False, 'coop': True}
     if game == 'starship':
         # 虫潮对战：1 对 1 到 4 对 4，房间人数上限 = 两队座位数，空座位由房主那台电脑补电脑；客户端按 mode 开局。
         # mode 'zerg'：虫族联机对抗，房主当母虫、客人当人类指挥官（客人走位放 input 的 look / aim，刷兵建塔走 command）
@@ -262,6 +267,30 @@ def clean_guodao(source):
         n = source.get(key)
         if type(n) in (int, float) and math.isfinite(n):
             data[key] = max(-1000000, min(1000000, n))
+    return data
+
+# 孤岛浮城客人上报：真实世界坐标 x/y/z 与朝向 yaw（通用 clean_input 会把 x/z 夹到 ±1 并归一化，不能用）、
+# 状态编号 m（0 木筏 / 1 陆地 / 2 游泳）、动作编号 a（0 空 / 1 推桨 / 2 射击 / 3 投掷 / 4 锤击）、
+# 标志位 f（位0 移动中、位1 划桨）、昵称 n（房主显示队友名用）、收到的结构版本 ack
+GUDAO_NUM = ('x', 'y', 'z', 'yaw', 'ack')
+
+def clean_gudao(source):
+    data = {}
+    for key in GUDAO_NUM:
+        n = source.get(key)
+        if type(n) in (int, float) and math.isfinite(n):
+            data[key] = max(-100000, min(100000, n))
+    mode = source.get('m')
+    data['m'] = mode if type(mode) is int and 0 <= mode <= 2 else 0
+    anim = source.get('a')
+    data['a'] = anim if type(anim) is int and 0 <= anim <= 4 else 0
+    flags = source.get('f')
+    data['f'] = flags if type(flags) is int and 0 <= flags <= 3 else 0
+    nick = source.get('n')
+    if isinstance(nick, str):
+        nick = ''.join(ch for ch in nick if ch.isprintable() and ch not in '<>')[:12].strip()
+        if nick:
+            data['n'] = nick
     return data
 
 def clean_baozi(source):
@@ -608,6 +637,8 @@ async def coop_lobby_ws(socket: WebSocket, game='tank'):
                     data = clean_zhongtudao(source)
                 elif game == 'nihong':
                     data = clean_nihong(source)
+                elif game == 'gudao':
+                    data = clean_gudao(source)
                 else:
                     data = clean_input(source)
                 data['activity'] = source.get('activity') is True
