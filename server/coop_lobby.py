@@ -138,6 +138,9 @@ def game_config(game, raw):
         return {'scen': bounded(raw.get('scen'), 0, 2, 0), 'scale': raw.get('scale') if raw.get('scale') in (500, 1000, 3000, 5000) else 1000, 'demo': False, 'coop': True}
     if game == 'gudao':
         return {'mode': raw.get('mode') if raw.get('mode') in ('creative', 'survival') else 'survival', 'demo': False, 'coop': True}
+    if game == 'feiyu':
+        # 废狱捉迷藏 / 百变躲猫猫：ph=True 表示百变躲猫猫房间，开局要原样下发给客人（否则会被通用设置丢掉，客人落回经典躲猫猫）
+        return {'ph': raw.get('ph') is True, 'demo': False, 'coop': True}
     if game == 'starship':
         # 虫潮对战：1 对 1 到 4 对 4，房间人数上限 = 两队座位数，空座位由房主那台电脑补电脑；客户端按 mode 开局。
         # mode 'zerg'：虫族联机对抗，房主当母虫、客人当人类指挥官（客人走位放 input 的 look / aim，刷兵建塔走 command）
@@ -189,6 +192,17 @@ def clean_input(source):
     direction = source.get('dir')
     data['dir'] = direction if type(direction) is int and -1 <= direction <= 7 else -1
     data['edges'] = [k for k in source.get('edges', []) if k in ('atk','jump','mega','dash','fireTap','bombTap','interact','grenade','heal')][:12] if isinstance(source.get('edges'), list) else []
+    return data
+
+def clean_feiyu(source):
+    # 废狱 / 百变躲猫猫客人上报：经典躲猫猫用 look/aim 报坐标、crouch/run；百变躲猫猫另带 y（喷气高度）、yaw、rot（物件朝向）、locked（锁定）
+    data = {}
+    for key in ('look', 'aim', 'yaw', 'pitch', 'y', 'rot'):
+        n = source.get(key)
+        if type(n) in (int, float) and math.isfinite(n):
+            data[key] = max(-1000, min(1000, n))
+    for key in ('crouch', 'run', 'locked'):
+        data[key] = source.get(key) is True
     return data
 
 # 战地客人每帧上报：自己的位置朝向姿势（客人自己算走位）、载具操纵、以及开火 / 手雷 / 部署等计数器（丢包也不会漏）
@@ -639,6 +653,8 @@ async def coop_lobby_ws(socket: WebSocket, game='tank'):
                     data = clean_nihong(source)
                 elif game == 'gudao':
                     data = clean_gudao(source)
+                elif game == 'feiyu':
+                    data = clean_feiyu(source)
                 else:
                     data = clean_input(source)
                 data['activity'] = source.get('activity') is True
