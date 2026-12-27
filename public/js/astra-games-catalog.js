@@ -1,5 +1,5 @@
 /** Auto-parsed from awesome-gpt-6-astra README.zh-CN (external play links). */
-/** generated_at: 2026-12-21T08:21:33Z */
+/** generated_at: 2026-12-27T08:08:54Z */
 (function (global) {
   var groups = [
     { titleKey: 'games.groups.astraAction', items: [
@@ -69,6 +69,8 @@
       { title: "准点下班，别被发现 / Clock Out Unseen", url: "https://www.bilibili.com/toy/clockout-unseen/index.html", thumb: "https://raw.githubusercontent.com/Ryan-fm/clockout-unseen/main/docs/gameplay.jpg", external: true },
       { title: "币圈大亨：孙割传奇", url: "https://sunge.win/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/sunge/gameplay.jpg", external: true },
       { title: "CachiPOW!", url: "https://www.cachipow.cl/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/cachipow/gameplay.png", external: true },
+      { title: "Play Badminton Online", url: "https://www.playbadminton.online/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/play-badminton-online/gameplay.jpg", external: true },
+      { title: "Today at school", url: "https://moxazza.itch.io/today-school", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/today-at-school/gameplay.png", external: true },
     ] },
     { titleKey: 'games.groups.astraPuzzle', items: [
       { title: "Astra 2048", url: "https://jianfan.app/2048/gpt/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/astra-2048-eddy/gameplay.jpg", external: true },
@@ -147,6 +149,7 @@
       { title: "Grand Theft Auto VI — PS1 Demake", url: "https://origozero.ai/play/ad25322f-fdfe-49c0-9ee9-82608c8f9ff7", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/gta-vi-ps1-demake/gameplay.jpg", external: true },
       { title: "Don't Look Away — Saint Orison", url: "https://weeping-angels.vercel.app/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/dont-look-away/gameplay.jpg", external: true },
       { title: "Europe, the Game", url: "https://play.justmovetoeurope.com/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/europe-the-game/gameplay.jpg", external: true },
+      { title: "精灵奇想物语（Wonderlings）", url: "https://koudaiclick.com/?from=astra_games", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/wonderlings/gameplay.webp", external: true },
     ] },
     { titleKey: 'games.groups.astraPlatform', items: [
       { title: "Sulli RUN", url: "https://sulli-game.vercel.app/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/sulli-run/gameplay.jpg", external: true },
@@ -205,8 +208,8 @@
   global.astraGamesCatalog = {
     source: 'https://github.com/MartinDelophy/awesome-gpt-6-astra',
     gallery: 'https://astragames.aigccreative.com/',
-    generatedAt: "2026-12-21T08:21:33Z",
-    count: 187,
+    generatedAt: "2026-12-27T08:08:54Z",
+    count: 190,
     groups: groups
   };
 })(typeof window !== 'undefined' ? window : globalThis);
