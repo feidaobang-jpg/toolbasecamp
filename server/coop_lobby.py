@@ -24,7 +24,7 @@ GAMES = {
     'tank': {'title': '坦克大战', 'protocol': 'tank3d-v2', 'maxPlayers': 4, 'path': 'tank-3d'},
     'jackal': {'title': '赤色要塞', 'protocol': 'jackal3d-v1', 'maxPlayers': 4, 'path': 'jackal-stage1-3d'},
     'cadillacs': {'title': '恐龙快打', 'protocol': 'cadillacs3d-v1', 'maxPlayers': 4, 'path': 'cadillacs-stage1-3d'},
-    'starship': {'title': '虫潮围城', 'protocol': 'starship-v1', 'maxPlayers': 4, 'path': 'starship-defense'},
+    'starship': {'title': '虫潮围城', 'protocol': 'starship-v1', 'maxPlayers': 8, 'path': 'starship-defense'},
     # 枪火战地联机合作：最多 12 名真人同在蓝方打红方电脑，空位由房主那台补电脑兵；房主算电脑兵与伤害，客人自己算走位
     'zhandi': {'title': '枪火战地', 'protocol': 'zhandi-v1', 'maxPlayers': 12, 'path': 'qianghuo-zhandi'},
     # 枪火爆破：5 对 5 回合制（歼灭玩法 6 对 6），真人可分警察（blue）/ 匪徒（red）两边对打，空位由房主那台补电脑；做法同战地（房主算、客人报）
@@ -35,10 +35,10 @@ GAMES = {
     'shenghua': {'title': '枪火生化', 'protocol': 'shenghua-v1', 'maxPlayers': 12, 'path': 'qianghuo-shenghua'},
     # 植物大战僵尸 3D：最多 4 人守同一片院子，各附身一株植物；房主算全部，客人用 input 报走位、command 报种植 / 附身。
     # 关卡编号放在通用设置的 stage / area 里（li = (stage-1)*8 + area），不需要额外字段
-    'zhiwu': {'title': '植物大战僵尸3D', 'protocol': 'zhiwu-v1', 'maxPlayers': 4, 'path': 'zhiwu-dazhan-jiangshi'},
+    'zhiwu': {'title': '植物大战僵尸3D', 'protocol': 'zhiwu-v1', 'maxPlayers': 8, 'path': 'zhiwu-dazhan-jiangshi'},
     # 废狱捉迷藏：最多 4 人一起躲，大壮由房主那台的电脑来找；客人位置朝向用 input 的 look / aim / yaw 报（不走会被归一化的 x / z），
     # 躲进出来、扔石子、爬通风管用 command 报
-    'feiyu': {'title': '废狱捉迷藏', 'protocol': 'feiyu-v1', 'maxPlayers': 4, 'path': 'feiyu-zhuomicang'},
+    'feiyu': {'title': '废狱捉迷藏', 'protocol': 'feiyu-v1', 'maxPlayers': 8, 'path': 'feiyu-zhuomicang'},
     # 枪火搜打撤：最多 8 人进同一张图搜刮撤离；房主算电脑兵、伤害和战利品箱，客人报走位开火（字段同战地再加血量 / 枪 / 撤离），
     # 拿箱子、丢东西、送队友走 command；背包和仓库各存各的本机
     'soudache': {'title': '枪火搜打撤', 'protocol': 'soudache-v1', 'maxPlayers': 8, 'path': 'qianghuo-soudache'},
@@ -47,10 +47,10 @@ GAMES = {
     'fangkuai': {'title': '方块大陆', 'protocol': 'fangkuai-v1', 'maxPlayers': 8, 'path': 'fangkuai-dalu'},
     # 塑料兵大战：最多 4 人合作打同一章；房主算黄军、战友、玩具和伤害，客人自己走位，开枪 / 手雷 / 火箭按 command 批量报给房主结算；
     # config 只带章节 id（ch），客人章节不同会切到这一章再进房
-    'suliaobing': {'title': '塑料兵大战', 'protocol': 'suliaobing-v1', 'maxPlayers': 4, 'path': 'suliaobing-dazhan'},
+    'suliaobing': {'title': '塑料兵大战', 'protocol': 'suliaobing-v1', 'maxPlayers': 8, 'path': 'suliaobing-dazhan'},
     # 孢子房车「联机守车」：最多 4 人守同一辆房车打波次尸潮；房主算怪、房车、机炮、波次和全队废料，
     # 客人报位置朝向血量和开枪计数（见 clean_baozi），命中 / 手雷 / 购买 / 救人走 command 批量报给房主
-    'baozi': {'title': '孢子房车', 'protocol': 'baozi-v1', 'maxPlayers': 4, 'path': 'baozi-fangche'},
+    'baozi': {'title': '孢子房车', 'protocol': 'baozi-v1', 'maxPlayers': 8, 'path': 'baozi-fangche'},
     # 国道狂飙「联机竞速」：最多 6 人同跑一条国道；房主算车流和电脑车手，客人报自己的路程 s、横向 d、速度、车型、离地高度和是否冲线（见 clean_guodao）
     'guodao': {'title': '国道狂飙', 'protocol': 'guodao-v1', 'maxPlayers': 6, 'path': 'guodao-kuangbiao'},
     # 霓虹湾：最多 4 人同城开放世界；房主算全城的车、行人、警察、通缉和任务，客人每帧报自己的位置和自己开的车（见 clean_nihong），
@@ -58,19 +58,19 @@ GAMES = {
     'nihong': {'title': '霓虹湾', 'protocol': 'nihong-v1', 'maxPlayers': 8, 'path': 'nihong-wan'},
     # 现代战争：最多 4 人一起打同一个任务（空战 / 坦克战 / 海战 / 联合作战）；房主算电脑、伤害、导弹和任务进度，
     # 客人每帧报自己开的载具（位置、姿态、炮塔、车型 vk、出击次数 life、事件编号 ea，见 clean_xiandai），开火 / 导弹 / 干扰弹攒成一批走 command
-    'xiandai': {'title': '现代战争', 'protocol': 'xiandai-v1', 'maxPlayers': 4, 'path': 'xiandai-zhanzheng'},
+    'xiandai': {'title': '现代战争', 'protocol': 'xiandai-v1', 'maxPlayers': 8, 'path': 'xiandai-zhanzheng'},
     # 中途岛海战：最多 4 人一起打同一个章节或联机海战；房主算全部舰船、飞机、炮弹和伤害，每 0.12 秒发完整快照，
     # 客人每帧报自己开的飞机（位置、四元数、机型 k、开火位 fl）或自己操的舰（舰号 si、航向、航速、深度），见 clean_zhongtudao；
     # 投弹 / 投雷 / 齐射 / 潜艇鱼雷攒成一批走 command
-    'zhongtudao': {'title': '中途岛海战', 'protocol': 'zhongtudao-v1', 'maxPlayers': 4, 'path': 'zhongtudao-haizhan'},
+    'zhongtudao': {'title': '中途岛海战', 'protocol': 'zhongtudao-v1', 'maxPlayers': 8, 'path': 'zhongtudao-haizhan'},
     # 教室摸鱼王：最多 8 人非对称对抗（房主当老师、其余真人混在 20 名 AI 学生中，空位 AI 补齐）；房主算快照，客人用 command 上报小动作与道具
     'jiaoshi': {'title': '教室摸鱼王', 'protocol': 'jiaoshi-v1', 'maxPlayers': 8, 'path': 'jiaoshi-moyuwang'},
     # 军团会战·三国：最多 4 人合作打同一场会战（房主权威：房主跑完整战斗模拟并发部队快照，客人用 command 上报点地/点敌/冲锋/阵型/武将技，见 clean 之外的 command 直通）
     'juntuan': {'title': '军团会战·三国', 'protocol': 'juntuan-v1', 'maxPlayers': 4, 'path': 'quanmian-zhanzheng-sanguo'},
-    'dixin': {'title': '地心拓荒', 'protocol': 'dixin-v1', 'maxPlayers': 4, 'path': 'dixin-tuohuang'},
+    'dixin': {'title': '地心拓荒', 'protocol': 'dixin-v1', 'maxPlayers': 8, 'path': 'dixin-tuohuang'},
     # 孤岛浮城：最多 4 人共建同一座浮城；房主权威发快照，客人报真实坐标（x/y/z/yaw）与动作编号 m/a/f、昵称 n、收到的结构版本 ack（见 clean_gudao），
     # 建房/拆房/升级/捞漂流物走 command；config 只带模式 mode（survival / creative）
-    'gudao': {'title': '孤岛浮城', 'protocol': 'gudao-v1', 'maxPlayers': 4, 'path': 'gudao-fucheng'},
+    'gudao': {'title': '孤岛浮城', 'protocol': 'gudao-v1', 'maxPlayers': 8, 'path': 'gudao-fucheng'},
 }
 BAOPO_MAPS = ('dust2', 'dust', 'aztec', 'inferno', 'train', 'civic')   # 2026-11-22 市政大楼（三层大楼）
 # 生化多一张专用防守图（围城哨站），不进爆破
