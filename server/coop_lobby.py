@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import math
+import os
 import re
 import secrets
 import time
@@ -12,6 +13,10 @@ from dataclasses import dataclass, field
 
 from fastapi import WebSocket, WebSocketDisconnect
 from tank3d_rooms import Peer, config
+
+LIVE_HOST_CODE = os.environ.get('COOP_LIVE_ROOM_CODE', '888888').strip() or '888888'
+LIVE_HOST_KEY = os.environ.get('COOP_LIVE_ROOM_KEY', 'feidao-ai-live-888888').strip()
+LIVE_HOST_GRACE_SEC = 25.0
 
 PROTOCOL = 'tank3d-v2'
 MAX_PLAYERS = 4
@@ -393,24 +398,32 @@ class Room:
     seq: int = 0
     features: bool = False
     kicked: set = field(default_factory=set)
+    spectators: dict = field(default_factory=dict)
+    last_state: dict | None = None
+    host_key: str = ''
+    host_disconnected: bool = False
+    host_grace_task: asyncio.Task | None = None
 
     def public(self):
         return {'game': self.game, 'gameTitle': GAMES[self.game]['title'], 'protocol': GAMES[self.game]['protocol'], 'code': self.code, 'name': self.name, 'maxPlayers': self.capacity,
                 'hasPassword': bool(self.key), 'started': self.started,
                 'settings': self.settings, 'canJoin': self.features,
+                'spectators': len(self.spectators),
                 'players': [{'slot': p.slot, 'name': p.name, 'ready': p.ready, 'hero': getattr(p, 'hero', 0), 'ai': getattr(p, 'ai', False), 'team': getattr(p, 'team', 'auto')}
                             for p in self.peers.values()]}
 
     async def broadcast(self, message, guests_only=False):
-        await asyncio.gather(*(p.send(message) for p in list(self.peers.values())
-                               if not guests_only or p.slot != 0), return_exceptions=True)
+        targets = [p for p in list(self.peers.values()) if not guests_only or p.slot != 0]
+        targets.extend(list(self.spectators.values()))
+        await asyncio.gather(*(p.send(message) for p in targets), return_exceptions=True)
 
     def push_state(self, message):
-        # 房主快照每秒十几包，每包都是完整状态：某个客人网慢时不排队等，只留最新一包，
+        # 房主快照每秒十几包，每包都是完整状态：某个客人/观战者网慢时不排队等，只留最新一包，
         # 发完再补发留下的那包。原先逐包 await，慢的客人会让积压越来越长、画面落后好几秒。
-        for p in list(self.peers.values()):
-            if p.slot == 0:
-                continue
+        self.last_state = message
+        targets = [p for p in list(self.peers.values()) if p.slot != 0]
+        targets.extend(list(self.spectators.values()))
+        for p in targets:
             p.latest_state = message
             task = getattr(p, 'state_task', None)
             if task is None or task.done():
@@ -441,6 +454,23 @@ async def publish_directory():
                          return_exceptions=True)
 
 
+MAX_SPECTATORS = 16
+
+
+async def expire_host_room(r: Room):
+    try:
+        await asyncio.sleep(LIVE_HOST_GRACE_SEC)
+        if rooms.get(r.code) is not r or not r.host_disconnected:
+            return
+        rooms.pop(r.code, None)
+        await r.broadcast({'type': 'ended', 'message': '房主已离线，房间结束；请重新建房'})
+        all_others = list(r.peers.values()) + list(r.spectators.values())
+        await asyncio.gather(*(p.socket.close(code=1000) for p in all_others), return_exceptions=True)
+        await publish_directory()
+    except asyncio.CancelledError:
+        pass
+
+
 async def coop_lobby_ws(socket: WebSocket, game='tank'):
     await socket.accept()
     if game not in GAMES:
@@ -448,6 +478,7 @@ async def coop_lobby_ws(socket: WebSocket, game='tank'):
         return
     spec = GAMES[game]
     room = None
+    spectating = False
     peer = Peer(socket, -1, '')
     counts = {}
     window = time.monotonic()
@@ -487,7 +518,7 @@ async def coop_lobby_ws(socket: WebSocket, game='tank'):
                     await peer.send({'type': 'friend_me', 'code': peer.friend_code})
             elif kind == 'friend_room':
                 # 局内加好友（2026-11-12 枪火玩家「局内联机模式加个加好友的」）：只回同房间里已经亮过好友码的人，房间列表里不带
-                if room:
+                if room and not spectating:
                     await peer.send({'type': 'friend_room', 'list': [{'slot': p.slot, 'code': p.friend_code} for p in list(room.peers.values())
                                                                      if getattr(p, 'friend_code', None)]})
             elif kind == 'friend_status':
@@ -495,7 +526,7 @@ async def coop_lobby_ws(socket: WebSocket, game='tank'):
                 if isinstance(codes, list):
                     codes = [c for c in codes[:30] if isinstance(c, str) and FRIEND_CODE.fullmatch(c)]
                     await peer.send({'type': 'friend_status', 'list': [friend_view(c) for c in codes]})
-            elif kind == 'friend_invite' and room and getattr(peer, 'friend_code', None):
+            elif kind == 'friend_invite' and room and not spectating and getattr(peer, 'friend_code', None):
                 to = msg.get('to')
                 last = getattr(peer, 'invite_at', 0)
                 if not (isinstance(to, str) and FRIEND_CODE.fullmatch(to)) or now - last < 3:
@@ -531,9 +562,10 @@ async def coop_lobby_ws(socket: WebSocket, game='tank'):
                     if len(rooms) >= 128:
                         await peer.send({'type': 'error', 'message': '房间繁忙，请稍后重试'})
                         continue
-                    code = f'{secrets.randbelow(1000000):06d}'
-                    while code in rooms:
-                        code = f'{secrets.randbelow(1000000):06d}'
+                    req_code = str(msg.get('preferredCode') or '').strip()
+                    req_key = str(msg.get('hostKey') or '').strip()
+                    is_live_host = bool(LIVE_HOST_KEY and req_code and re.fullmatch(r'\d{6}', req_code)
+                                        and hmac.compare_digest(req_key, LIVE_HOST_KEY))
                     capacity = msg.get('maxPlayers', spec['maxPlayers'])
                     capacity = capacity if type(capacity) is int and 2 <= capacity <= spec['maxPlayers'] else spec['maxPlayers']
                     salt = secrets.token_bytes(16)
@@ -542,12 +574,49 @@ async def coop_lobby_ws(socket: WebSocket, game='tank'):
                         capacity = 2 * settings.get('size', 1)
                     if game == 'baopo' and settings.get('rule') != 'elim':
                         capacity = min(capacity, 10)
-                    room_name = '' if anonymous else str(msg.get('roomName') or '').strip()[:32]
-                    candidate = Room(code, room_name or '合作房间 · ' + code,
-                                     capacity, settings, salt,
-                                     password_key(password, salt) if password else b'', game=game)
-                    rooms[code] = candidate
-                    candidate.features = msg.get('liveJoin') is True
+                    reclaimed = None
+                    if is_live_host:
+                        existing = rooms.get(req_code)
+                        if existing and existing.host_key and hmac.compare_digest(existing.host_key, req_key):
+                            if existing.host_grace_task and not existing.host_grace_task.done():
+                                existing.host_grace_task.cancel()
+                            existing.host_grace_task = None
+                            existing.host_disconnected = False
+                            if existing.game == game:
+                                old_host = existing.peers.pop(0, None)
+                                if old_host and old_host is not peer:
+                                    try:
+                                        await old_host.socket.close(code=1000)
+                                    except (WebSocketDisconnect, RuntimeError, asyncio.TimeoutError):
+                                        pass
+                                existing.settings = settings
+                                existing.capacity = max(capacity, len(existing.peers) + 1)
+                                existing.features = msg.get('liveJoin') is True
+                                existing.started = False
+                                for gp in existing.peers.values():
+                                    gp.ready = True
+                                reclaimed = existing
+                            else:
+                                rooms.pop(req_code, None)
+                                await existing.broadcast({'type': 'ended', 'message': '主播已切换游戏，请按新游戏重新加入'})
+                                all_old = list(existing.peers.values()) + list(existing.spectators.values())
+                                await asyncio.gather(*(p.socket.close(code=1000) for p in all_old), return_exceptions=True)
+                    if reclaimed is not None:
+                        candidate = reclaimed
+                    else:
+                        if is_live_host and req_code not in rooms:
+                            code = req_code
+                        else:
+                            code = f'{secrets.randbelow(1000000):06d}'
+                            while code in rooms or code == LIVE_HOST_CODE:
+                                code = f'{secrets.randbelow(1000000):06d}'
+                        room_name = '' if anonymous else str(msg.get('roomName') or '').strip()[:32]
+                        candidate = Room(code, room_name or '合作房间 · ' + code,
+                                         capacity, settings, salt,
+                                         password_key(password, salt) if password else b'', game=game,
+                                         host_key=req_key if is_live_host else '')
+                        rooms[code] = candidate
+                        candidate.features = msg.get('liveJoin') is True
                     peer.hero = candidate.settings.get('hero', 0)
                     peer.team = clean_team((msg.get('config') or {}).get('team') if isinstance(msg.get('config'), dict) else None)
                     peer.slot = 0; peer.ready = True
@@ -596,20 +665,67 @@ async def coop_lobby_ws(socket: WebSocket, game='tank'):
                     await peer.send({'type': 'start', 'config': start, 'lateJoin': True})
                     await room.broadcast({'type': 'player_joined', 'slot': peer.slot, 'hero': peer.hero, 'team': peer.team, 'name': peer.name, 'message': f'{peer.name}中途加入'})
                 await publish_directory()
-            elif kind == 'ready' and room and not room.started:
+            elif kind == 'spectate':
+                if room:
+                    await peer.send({'type': 'error', 'message': '请先退出当前房间'})
+                    continue
+                password = str(msg.get('password') or '')
+                if len(password) > 32:
+                    await peer.send({'type': 'error', 'message': '房间密码最多32个字符'})
+                    continue
+                code = str(msg.get('code') or '').strip()
+                candidate = rooms.get(code)
+                if not candidate or candidate.game != game:
+                    await peer.send({'type': 'error', 'message': '房间不存在或已结束'})
+                    continue
+                if len(candidate.spectators) >= MAX_SPECTATORS:
+                    await peer.send({'type': 'error', 'message': '观战席位已满，请稍后重试'})
+                    continue
+                if candidate.key:
+                    attempt_id = (getattr(socket.client, 'host', ''), code)
+                    failures = failed_passwords.setdefault(attempt_id, deque())
+                    while failures and now - failures[0] > 60:
+                        failures.popleft()
+                    if len(failures) >= 5:
+                        await peer.send({'type': 'error', 'message': '密码尝试过多，请一分钟后重试'})
+                        continue
+                    if not hmac.compare_digest(candidate.key, password_key(password, candidate.salt)):
+                        failures.append(now)
+                        if len(failed_passwords) > 2048:
+                            failed_passwords.pop(next(iter(failed_passwords)))
+                        await peer.send({'type': 'error', 'message': '房间密码不正确'})
+                        continue
+                    failed_passwords.pop(attempt_id, None)
+                spectating = True
+                peer.slot = -1
+                peer.name = '观战'
+                room = candidate
+                room.spectators[id(socket)] = peer
+                await peer.send({'type': 'spectating', 'slot': -1, 'room': room.public()})
+                if room.started:
+                    start = dict(room.settings)
+                    start['playerChoices'] = {str(s): getattr(p, 'hero', 0) for s, p in room.peers.items()}
+                    start['playerTeams'] = {str(s): getattr(p, 'team', 'auto') for s, p in room.peers.items()}
+                    start['playerSlots'] = sorted(room.peers)
+                    start['playerCount'] = max(room.peers) + 1 if room.peers else 0
+                    await peer.send({'type': 'start', 'config': start, 'spectate': True})
+                    if room.last_state is not None:
+                        await peer.send(room.last_state)
+                await publish_directory()
+            elif kind == 'ready' and room and not spectating and not room.started:
                 peer.ready = msg.get('ready') is True
                 peer.hero = bounded(msg.get('hero'), 0, 3, 0)
                 if 'team' in msg:
                     peer.team = clean_team(msg.get('team'))
                 await room.broadcast({'type': 'roster', 'room': room.public()})
                 await publish_directory()
-            elif kind == 'pick' and room and not room.started and (peer.slot == 0 or not peer.ready):
+            elif kind == 'pick' and room and not spectating and not room.started and (peer.slot == 0 or not peer.ready):
                 # 开局前改选队伍/兵种（房主始终就绪，所以单独一条消息；客人准备后锁定）
                 peer.team = clean_team(msg.get('team'))
                 peer.hero = bounded(msg.get('hero'), 0, 3, getattr(peer, 'hero', 0))
                 await room.broadcast({'type': 'roster', 'room': room.public()})
                 await publish_directory()
-            elif kind == 'start' and room:
+            elif kind == 'start' and room and not spectating:
                 # 房主一个人也能开局：空位由房主的电脑兵补，其他人开局后仍可中途加入。
                 if peer.slot != 0:
                     await peer.send({'type': 'error', 'message': '由房主开始游戏'})
@@ -622,7 +738,7 @@ async def coop_lobby_ws(socket: WebSocket, game='tank'):
                     start['playerCount'] = max(room.peers) + 1
                     await room.broadcast({'type': 'start', 'config': start})
                     await publish_directory()
-            elif kind == 'input' and room and room.started and peer.slot != 0:
+            elif kind == 'input' and room and not spectating and room.started and peer.slot != 0:
                 source = msg.get('input')
                 if not isinstance(source, dict):
                     continue
@@ -658,14 +774,16 @@ async def coop_lobby_ws(socket: WebSocket, game='tank'):
                 else:
                     data = clean_input(source)
                 data['activity'] = source.get('activity') is True
-                await room.peers[0].send({'type': 'input', 'slot': peer.slot, 'input': data})
-            elif kind == 'control' and room and room.started and peer.slot == 0:
+                host_peer = room.peers.get(0)
+                if host_peer:
+                    await host_peer.send({'type': 'input', 'slot': peer.slot, 'input': data})
+            elif kind == 'control' and room and not spectating and room.started and peer.slot == 0:
                 target = room.peers.get(msg.get('slot')) if type(msg.get('slot')) is int else None
                 if target and getattr(target, 'ai', False) != (msg.get('ai') is True):
                     target.ai = msg.get('ai') is True
                     await room.broadcast({'type': 'control', 'slot': target.slot, 'ai': target.ai,
                                           'message': f'{target.name}：30秒未操作，电脑队友接管' if target.ai else f'{target.name}已回来，恢复真人操作'})
-            elif kind == 'kick' and room and peer.slot == 0:
+            elif kind == 'kick' and room and not spectating and peer.slot == 0:
                 target = room.peers.get(msg.get('slot')) if type(msg.get('slot')) is int else None
                 if target and target.slot != 0:
                     room.kicked.add(target.identity)
@@ -683,26 +801,30 @@ async def coop_lobby_ws(socket: WebSocket, game='tank'):
                     except (WebSocketDisconnect, RuntimeError, asyncio.TimeoutError):
                         pass
                     await publish_directory()
-            elif kind == 'state' and room and room.started and peer.slot == 0:
+            elif kind == 'state' and room and not spectating and room.started and peer.slot == 0:
                 if isinstance(msg.get('state'), dict):
                     room.seq += 1
                     room.push_state({'type': 'state', 'seq': room.seq, 'state': msg['state']})
-            elif kind == 'action' and room and room.started:
+            elif kind == 'action' and room and not spectating and room.started:
                 if msg.get('action') in ('pause', 'resume', 'restart', 'retry', 'tally', 'next'):
                     if msg['action'] in ('restart', 'retry', 'next') and peer.slot != 0:
                         continue
-                    await room.peers[0].send({'type': 'action', 'action': msg['action'], 'slot': peer.slot})
-            elif kind == 'command' and room and room.started:
+                    host_peer = room.peers.get(0)
+                    if host_peer:
+                        await host_peer.send({'type': 'action', 'action': msg['action'], 'slot': peer.slot})
+            elif kind == 'command' and room and not spectating and room.started:
                 command = msg.get('command')
                 if isinstance(command, dict) and len(json.dumps(command)) <= 4096:
-                    await room.peers[0].send({'type': 'command', 'slot': peer.slot, 'command': command})
-            elif kind == 'quick' and room and room.started:
+                    host_peer = room.peers.get(0)
+                    if host_peer:
+                        await host_peer.send({'type': 'command', 'slot': peer.slot, 'command': command})
+            elif kind == 'quick' and room and not spectating and room.started:
                 # 快捷语只允许预设编号（客户端各自持有同一份固定短语），服务端不接收自由文本。
                 q = msg.get('msg')
                 if type(q) is int and 0 <= q <= 15:
                     await asyncio.gather(*(p.send({'type': 'quick', 'slot': peer.slot, 'msg': q})
                                            for p in list(room.peers.values()) if p is not peer), return_exceptions=True)
-            elif kind == 'chat' and room and room.started and game in CHAT_GAMES:
+            elif kind == 'chat' and room and not spectating and room.started and game in CHAT_GAMES:
                 # 自由文字聊天：客户端发送前已过 Toy 的 checkInputSafety，但那一步在玩家本机，
                 # 绕过客户端直接发 WS 的管不住，所以这里再兜一道：限长、限频、去控制符、拦链接和联系方式。
                 text = clean_chat(msg.get('text'))
@@ -730,12 +852,24 @@ async def coop_lobby_ws(socket: WebSocket, game='tank'):
         code = getattr(peer, 'friend_code', None)
         if code and presence.get(code, (None,))[0] is peer:
             presence.pop(code, None)
-        if room and rooms.get(room.code) is room and room.peers.get(peer.slot) is peer:
+        if spectating and room:
+            if rooms.get(room.code) is room:
+                room.spectators.pop(id(socket), None)
+                await publish_directory()
+        elif room and rooms.get(room.code) is room and room.peers.get(peer.slot) is peer:
             room.peers.pop(peer.slot, None)
             if peer.slot == 0:
-                rooms.pop(room.code, None)
-                await room.broadcast({'type': 'ended', 'message': '房主已离线，房间结束；请重新建房'})
-                await asyncio.gather(*(p.socket.close(code=1000) for p in room.peers.values()), return_exceptions=True)
+                if room.host_key:
+                    room.host_disconnected = True
+                    if room.host_grace_task and not room.host_grace_task.done():
+                        room.host_grace_task.cancel()
+                    room.host_grace_task = asyncio.create_task(expire_host_room(room))
+                    await room.broadcast({'type': 'roster', 'room': room.public()})
+                else:
+                    rooms.pop(room.code, None)
+                    await room.broadcast({'type': 'ended', 'message': '房主已离线，房间结束；请重新建房'})
+                    all_others = list(room.peers.values()) + list(room.spectators.values())
+                    await asyncio.gather(*(p.socket.close(code=1000) for p in all_others), return_exceptions=True)
             elif room.started:
                 await room.broadcast({'type': 'player_left', 'slot': peer.slot, 'message': f'{peer.name}已离线，其余队友可继续'})
                 await room.broadcast({'type': 'roster', 'room': room.public()})
