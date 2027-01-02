@@ -1,8 +1,9 @@
 /** Auto-parsed from awesome-gpt-6-astra README.zh-CN (external play links). */
-/** generated_at: 2027-01-01T09:16:16Z */
+/** generated_at: 2027-01-02T08:46:19Z */
 (function (global) {
   var groups = [
     { titleKey: 'games.groups.astraAction', items: [
+      { title: "Bugs Be Munchin", url: "https://www.mazenzwin.com/play", thumb: "https://raw.githubusercontent.com/Zwin-ux/bugs-be-munchin/main/media/gameplay.gif", external: true },
       { title: "Mosswing", url: "https://mosswing-quiet-flight.jack-514.chatgpt.site/", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/mosswing/gameplay.jpg", external: true },
       { title: "MOXstrike", url: "https://www.moxride.com/home/moxstrike", thumb: "https://raw.githubusercontent.com/MartinDelophy/awesome-gpt-6-astra/main/assets/screenshots/moxstrike/gameplay.png", external: true },
       { title: "借影 / Borrowed Shadow", url: "https://borrowed-shadow-opera.epic-tetra-9787.chatgpt.site/", thumb: "https://borrowed-shadow-opera.epic-tetra-9787.chatgpt.site/press/gameplay-rain-stage.png", external: true },
@@ -209,8 +210,8 @@
   global.astraGamesCatalog = {
     source: 'https://github.com/MartinDelophy/awesome-gpt-6-astra',
     gallery: 'https://astragames.aigccreative.com/',
-    generatedAt: "2027-01-01T09:16:16Z",
-    count: 191,
+    generatedAt: "2027-01-02T08:46:19Z",
+    count: 192,
     groups: groups
   };
 })(typeof window !== 'undefined' ? window : globalThis);
